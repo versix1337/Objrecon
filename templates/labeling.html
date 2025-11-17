@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Object Detection Labeling Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .sidebar {
+            width: 300px;
+            flex-shrink: 0;
+        }
+
+        .canvas-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .section h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        input[type="text"], input[type="file"], select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        #canvas-container {
+            position: relative;
+            background: #222;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 500px;
+        }
+
+        #canvas {
+            cursor: crosshair;
+            max-width: 100%;
+            max-height: 80vh;
+        }
+
+        .image-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .image-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+            transition: background 0.2s;
+        }
+
+        .image-item:hover {
+            background: #f0f0f0;
+        }
+
+        .image-item.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .class-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 5px;
+            border: 2px solid transparent;
+        }
+
+        .class-item.selected {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+
+        .class-item button {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .controls button {
+            flex: 1;
+        }
+
+        .annotations-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 5px;
+            padding: 5px;
+        }
+
+        .annotation-item {
+            padding: 8px;
+            margin: 3px 0;
+            background: #f8f9fa;
+            border-radius: 3px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .annotation-item button {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 3px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .instructions {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Object Detection Labeling Tool</h1>
+            <p class="subtitle">Draw bounding boxes around objects to train your AI model</p>
+        </header>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="section">
+                    <h3>Upload Images</h3>
+                    <input type="file" id="file-input" multiple accept="image/*">
+                    <button class="btn" onclick="uploadImages()">Upload</button>
+                </div>
+
+                <div class="section">
+                    <h3>Classes</h3>
+                    <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+                        <input type="text" id="new-class" placeholder="New class name">
+                        <button class="btn" onclick="addClass()" style="width: auto; padding: 10px 15px;">Add</button>
+                    </div>
+                    <div id="classes-list"></div>
+                </div>
+
+                <div class="section">
+                    <h3>Current Annotations</h3>
+                    <div id="annotations-list" class="annotations-list">
+                        <p style="text-align: center; color: #999; font-size: 12px;">No annotations yet</p>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>Images ({{ images|length }})</h3>
+                    <div class="image-list" id="image-list">
+                        {% for image in images %}
+                        <div class="image-item" onclick="loadImage('{{ image }}')">{{ image }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>Dataset Stats</h3>
+                    <div class="stats" id="stats"></div>
+                </div>
+            </div>
+
+            <div class="canvas-area">
+                <div class="section">
+                    <div class="instructions">
+                        <strong>How to use:</strong><br>
+                        1. Upload images or select from list<br>
+                        2. Add/select a class from the Classes panel<br>
+                        3. Click and drag on the image to draw bounding boxes<br>
+                        4. Annotations are saved automatically<br>
+                        5. Press Delete/Backspace to remove selected box
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="controls">
+                        <button class="btn btn-success" onclick="saveAnnotations()">Save Annotations</button>
+                        <button class="btn btn-danger" onclick="clearAnnotations()">Clear All</button>
+                    </div>
+                    <div id="canvas-container">
+                        <canvas id="canvas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let currentImage = null;
+        let currentImageName = '';
+        let annotations = [];
+        let isDrawing = false;
+        let startX, startY;
+        let selectedClass = 0;
+        let selectedAnnotation = -1;
+        let img = new Image();
+        let classes = {{ classes|tojson }};
+
+        const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2', '#F8B739', '#52B788'];
+
+        function initClasses() {
+            updateClassesList();
+            loadStats();
+        }
+
+        function updateClassesList() {
+            const container = document.getElementById('classes-list');
+            if (classes.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #999; font-size: 12px;">No classes yet</p>';
+                return;
+            }
+
+            container.innerHTML = classes.map((cls, idx) => `
+                <div class="class-item ${idx === selectedClass ? 'selected' : ''}" onclick="selectClass(${idx})">
+                    <span style="display: flex; align-items: center; gap: 8px;">
+                        <span style="width: 16px; height: 16px; background: ${colors[idx % colors.length]}; border-radius: 3px;"></span>
+                        ${cls}
+                    </span>
+                    <button onclick="event.stopPropagation(); deleteClass('${cls}')">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        function selectClass(idx) {
+            selectedClass = idx;
+            updateClassesList();
+        }
+
+        function addClass() {
+            const input = document.getElementById('new-class');
+            const className = input.value.trim();
+            if (!className) return;
+
+            fetch('/add_class', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({class_name: className})
+            })
+            .then(r => r.json())
+            .then(data => {
+                classes = data.classes;
+                updateClassesList();
+                input.value = '';
+                loadStats();
+            });
+        }
+
+        function deleteClass(className) {
+            if (!confirm(`Delete class "${className}"?`)) return;
+
+            fetch('/delete_class', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({class_name: className})
+            })
+            .then(r => r.json())
+            .then(data => {
+                classes = data.classes;
+                updateClassesList();
+                loadStats();
+            });
+        }
+
+        function uploadImages() {
+            const input = document.getElementById('file-input');
+            const formData = new FormData();
+
+            for (let file of input.files) {
+                formData.append('file', file);
+            }
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(`Uploaded ${data.files.length} image(s)`);
+                location.reload();
+            });
+        }
+
+        function loadImage(imageName) {
+            currentImageName = imageName;
+            img.src = '/images/' + imageName;
+
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                currentImage = img;
+
+                // Load existing annotations
+                fetch(`/get_annotations/${imageName}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        annotations = data.annotations;
+                        redraw();
+                        updateAnnotationsList();
+                    });
+
+                // Highlight selected image
+                document.querySelectorAll('.image-item').forEach(item => {
+                    item.classList.toggle('active', item.textContent === imageName);
+                });
+            };
+        }
+
+        function redraw() {
+            if (!currentImage) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(currentImage, 0, 0);
+
+            // Draw all annotations
+            annotations.forEach((ann, idx) => {
+                const color = colors[ann.class_id % colors.length];
+                const x = (ann.x_center - ann.width / 2) * canvas.width;
+                const y = (ann.y_center - ann.height / 2) * canvas.height;
+                const w = ann.width * canvas.width;
+                const h = ann.height * canvas.height;
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = idx === selectedAnnotation ? 4 : 2;
+                ctx.strokeRect(x, y, w, h);
+
+                // Draw label
+                const label = classes[ann.class_id] || `Class ${ann.class_id}`;
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y - 20, ctx.measureText(label).width + 10, 20);
+                ctx.fillStyle = 'white';
+                ctx.font = '14px Arial';
+                ctx.fillText(label, x + 5, y - 5);
+            });
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (classes.length === 0) {
+                alert('Please add at least one class first!');
+                return;
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            startX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            startY = (e.clientY - rect.top) * (canvas.height / rect.height);
+            isDrawing = true;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const currentX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const currentY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            redraw();
+
+            // Draw current box
+            ctx.strokeStyle = colors[selectedClass % colors.length];
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.strokeRect(startX, startY, currentX - startX, currentY - startY);
+            ctx.setLineDash([]);
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const endX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const endY = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+            const width = Math.abs(endX - startX);
+            const height = Math.abs(endY - startY);
+
+            // Minimum box size
+            if (width > 10 && height > 10) {
+                const x_center = (Math.min(startX, endX) + width / 2) / canvas.width;
+                const y_center = (Math.min(startY, endY) + height / 2) / canvas.height;
+                const norm_width = width / canvas.width;
+                const norm_height = height / canvas.height;
+
+                annotations.push({
+                    class_id: selectedClass,
+                    x_center: x_center,
+                    y_center: y_center,
+                    width: norm_width,
+                    height: norm_height
+                });
+
+                saveAnnotations();
+            }
+
+            isDrawing = false;
+            redraw();
+            updateAnnotationsList();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (selectedAnnotation >= 0) {
+                    annotations.splice(selectedAnnotation, 1);
+                    selectedAnnotation = -1;
+                    saveAnnotations();
+                    redraw();
+                    updateAnnotationsList();
+                }
+            }
+        });
+
+        function updateAnnotationsList() {
+            const container = document.getElementById('annotations-list');
+            if (annotations.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #999; font-size: 12px;">No annotations yet</p>';
+                return;
+            }
+
+            container.innerHTML = annotations.map((ann, idx) => `
+                <div class="annotation-item">
+                    <span style="display: flex; align-items: center; gap: 8px;">
+                        <span style="width: 12px; height: 12px; background: ${colors[ann.class_id % colors.length]}; border-radius: 2px;"></span>
+                        ${classes[ann.class_id] || `Class ${ann.class_id}`}
+                    </span>
+                    <button onclick="deleteAnnotation(${idx})">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteAnnotation(idx) {
+            annotations.splice(idx, 1);
+            saveAnnotations();
+            redraw();
+            updateAnnotationsList();
+        }
+
+        function saveAnnotations() {
+            if (!currentImageName) return;
+
+            fetch('/save_annotations', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    image_name: currentImageName,
+                    annotations: annotations
+                })
+            })
+            .then(() => loadStats());
+        }
+
+        function clearAnnotations() {
+            if (confirm('Clear all annotations for this image?')) {
+                annotations = [];
+                saveAnnotations();
+                redraw();
+                updateAnnotationsList();
+            }
+        }
+
+        function loadStats() {
+            fetch('/stats')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('stats').innerHTML = `
+                        <div class="stat-box">
+                            <div class="stat-number">${data.total_images}</div>
+                            <div class="stat-label">Total Images</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">${data.labeled_images}</div>
+                            <div class="stat-label">Labeled</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">${data.unlabeled_images}</div>
+                            <div class="stat-label">Unlabeled</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">${data.total_classes}</div>
+                            <div class="stat-label">Classes</div>
+                        </div>
+                    `;
+                });
+        }
+
+        // Initialize
+        initClasses();
+        {% if images %}
+        loadImage('{{ images[0] }}');
+        {% endif %}
+    </script>
+</body>
+</html>
